@@ -19,27 +19,38 @@ namespace PinnedSecureContainer
 
     internal static class Localization
     {
-        internal const string LangZh = "中文";
         internal const string LangEn = "English";
+        internal const string LangZh = "中文";
+        internal const string LangRu = "Русский";
+
+        private enum UiLang
+        {
+            En,
+            Zh,
+            Ru
+        }
 
         private sealed class EntryText
         {
             internal ConfigurationManagerAttributes Attr;
-            internal string CategoryZh;
             internal string CategoryEn;
-            internal string NameZh;
+            internal string CategoryZh;
+            internal string CategoryRu;
             internal string NameEn;
-            internal string DescZh;
+            internal string NameZh;
+            internal string NameRu;
             internal string DescEn;
+            internal string DescZh;
+            internal string DescRu;
         }
 
-        private static readonly List<EntryText> Entries = new List<EntryText>(6);
+        private static readonly List<EntryText> Entries = new List<EntryText>(8);
 
         internal static ConfigurationManagerAttributes Register(
             int order,
-            string categoryZh, string categoryEn,
-            string nameZh, string nameEn,
-            string descZh, string descEn)
+            string categoryEn, string categoryZh, string categoryRu,
+            string nameEn, string nameZh, string nameRu,
+            string descEn, string descZh, string descRu)
         {
             ConfigurationManagerAttributes attr = new ConfigurationManagerAttributes
             {
@@ -49,16 +60,19 @@ namespace PinnedSecureContainer
             EntryText entry = new EntryText
             {
                 Attr = attr,
-                CategoryZh = categoryZh,
                 CategoryEn = categoryEn,
-                NameZh = nameZh,
+                CategoryZh = categoryZh,
+                CategoryRu = categoryRu,
                 NameEn = nameEn,
+                NameZh = nameZh,
+                NameRu = nameRu,
+                DescEn = descEn,
                 DescZh = descZh,
-                DescEn = descEn
+                DescRu = descRu
             };
 
             Entries.Add(entry);
-            ApplyToEntry(entry, IsChinese());
+            ApplyToEntry(entry, GetCurrentLanguage());
             return attr;
         }
 
@@ -67,28 +81,49 @@ namespace PinnedSecureContainer
             Entries.Clear();
         }
 
-        internal static bool IsChinese()
+        private static UiLang GetCurrentLanguage()
         {
             if (Plugin.Language == null)
-                return true;
+                return UiLang.En;
 
-            return string.Equals(Plugin.Language.Value, LangZh, StringComparison.OrdinalIgnoreCase);
+            string val = Plugin.Language.Value;
+            if (string.Equals(val, LangZh, StringComparison.OrdinalIgnoreCase))
+                return UiLang.Zh;
+            if (string.Equals(val, LangRu, StringComparison.OrdinalIgnoreCase))
+                return UiLang.Ru;
+
+            return UiLang.En;
         }
 
         internal static void ApplyAll()
         {
-            bool zh = IsChinese();
+            UiLang lang = GetCurrentLanguage();
             for (int i = 0; i < Entries.Count; i++)
             {
-                ApplyToEntry(Entries[i], zh);
+                ApplyToEntry(Entries[i], lang);
             }
         }
 
-        private static void ApplyToEntry(EntryText entry, bool zh)
+        private static void ApplyToEntry(EntryText entry, UiLang lang)
         {
-            entry.Attr.Category = zh ? entry.CategoryZh : entry.CategoryEn;
-            entry.Attr.DispName = zh ? entry.NameZh : entry.NameEn;
-            entry.Attr.Description = zh ? entry.DescZh : entry.DescEn;
+            switch (lang)
+            {
+                case UiLang.Zh:
+                    entry.Attr.Category = entry.CategoryZh;
+                    entry.Attr.DispName = entry.NameZh;
+                    entry.Attr.Description = entry.DescZh;
+                    break;
+                case UiLang.Ru:
+                    entry.Attr.Category = entry.CategoryRu;
+                    entry.Attr.DispName = entry.NameRu;
+                    entry.Attr.Description = entry.DescRu;
+                    break;
+                default:
+                    entry.Attr.Category = entry.CategoryEn;
+                    entry.Attr.DispName = entry.NameEn;
+                    entry.Attr.Description = entry.DescEn;
+                    break;
+            }
         }
 
         internal static void RefreshConfigurationManager()

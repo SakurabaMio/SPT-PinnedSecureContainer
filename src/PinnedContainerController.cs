@@ -35,8 +35,7 @@ namespace PinnedSecureContainer
 
         private const float DockThresholdPx = 1.0f;
         private const float UndockThresholdPx = 0.5f;
-        private const float FrostedTopOverhangPx = 8f;
-        private const int ViewportMaskSoftnessY = 26;
+        private const int ViewportMaskSoftnessY = 24;
         private const float PinButtonSizePx = 24f;
         private const float PinButtonRightMarginPx = 8f;
         private const float PinButtonTopMarginPx = 6f;
@@ -177,6 +176,7 @@ namespace PinnedSecureContainer
             UpdatePinButtonVisual();
             LayoutRebuilder.ForceRebuildLayoutImmediate(_contentRect);
             Evaluate();
+            UpdatePinButtonPositionFromCurrentTarget();
         }
 
         internal void PrepareForPanelClose()
@@ -191,11 +191,11 @@ namespace PinnedSecureContainer
 
             ApplyVisualSettings();
             UpdatePinButtonVisual();
+            UpdatePinButtonPositionFromCurrentTarget();
 
             if (!Plugin.Enabled.Value)
             {
                 SetDocked(false);
-                UpdatePinButtonPositionFromCurrentTarget();
                 return;
             }
 
@@ -488,32 +488,36 @@ namespace PinnedSecureContainer
 
         private void ApplyVisualSettings()
         {
+            bool showBackdrop = Plugin.ShowBackdrop == null || Plugin.ShowBackdrop.Value;
             bool useFrosted = IsFrostedStyle();
+            float defaultTop = useFrosted ? Plugin.DefaultFrostedTopExtension : Plugin.DefaultSolidTopExtension;
+            float topExtension = Plugin.BackdropTopPadding != null ? Plugin.BackdropTopPadding.Value : defaultTop;
 
             if (_backdropImage != null && _backdropRect != null)
             {
-                if (useFrosted)
+                _backdropImage.gameObject.SetActive(showBackdrop);
+                if (showBackdrop)
                 {
-                    _backdropImage.sprite = PinnedAssets.GetFrostedBackdropSprite();
-                    _backdropImage.type = Image.Type.Sliced;
+                    if (useFrosted)
+                    {
+                        _backdropImage.sprite = PinnedAssets.GetFrostedBackdropSprite();
+                        _backdropImage.type = Image.Type.Sliced;
 
-                    Color c = FrostedBackdropColor;
-                    c.a = _canUseSiblingHost
-                        ? Mathf.Clamp01(Plugin.BackgroundOpacity.Value)
-                        : Mathf.Max(0.94f, Mathf.Clamp01(Plugin.BackgroundOpacity.Value));
-                    _backdropImage.color = c;
+                        Color c = FrostedBackdropColor;
+                        c.a = _canUseSiblingHost
+                            ? Mathf.Clamp01(Plugin.BackgroundOpacity.Value)
+                            : Mathf.Max(0.94f, Mathf.Clamp01(Plugin.BackgroundOpacity.Value));
+                        _backdropImage.color = c;
+                    }
+                    else
+                    {
+                        _backdropImage.sprite = null;
+                        _backdropImage.type = Image.Type.Simple;
+                        _backdropImage.color = SolidBackdropColor;
+                    }
 
                     _backdropRect.offsetMin = Vector2.zero;
-                    _backdropRect.offsetMax = new Vector2(0f, FrostedTopOverhangPx);
-                }
-                else
-                {
-                    _backdropImage.sprite = null;
-                    _backdropImage.type = Image.Type.Simple;
-                    _backdropImage.color = SolidBackdropColor;
-
-                    _backdropRect.offsetMin = Vector2.zero;
-                    _backdropRect.offsetMax = Vector2.zero;
+                    _backdropRect.offsetMax = new Vector2(0f, topExtension);
                 }
             }
 
@@ -636,8 +640,16 @@ namespace PinnedSecureContainer
             if (_pinButtonRect == null || _dockHostRect == null)
                 return;
 
+            float scale = Plugin.PinButtonScale != null ? Mathf.Clamp(Plugin.PinButtonScale.Value, 0.5f, 2.0f) : 1.0f;
+            float offsetX = Plugin.PinButtonOffsetX != null ? Plugin.PinButtonOffsetX.Value : 0.0f;
+            float offsetY = Plugin.PinButtonOffsetY != null ? Plugin.PinButtonOffsetY.Value : 20.0f;
+
+            _pinButtonRect.localScale = new Vector3(scale, scale, 1f);
             float distToHostRight = _dockHostRect.rect.xMax - targetLeftInHost;
-            _pinButtonRect.anchoredPosition = new Vector2(distToHostRight - PinButtonRightMarginPx, -PinButtonTopMarginPx);
+            _pinButtonRect.anchoredPosition = new Vector2(
+                (distToHostRight - PinButtonRightMarginPx) + offsetX,
+                -PinButtonTopMarginPx + offsetY);
+
             if (_pinButtonGo.transform.GetSiblingIndex() != _securedRect.childCount - 1)
                 _pinButtonGo.transform.SetAsLastSibling();
         }
@@ -751,7 +763,8 @@ namespace PinnedSecureContainer
             if (!_canUseSiblingHost || _dockHostRect == null)
                 return;
 
-            bool wantMaskFade = _isDocked && IsFrostedStyle();
+            bool showBackdrop = Plugin.ShowBackdrop == null || Plugin.ShowBackdrop.Value;
+            bool wantMaskFade = _isDocked && showBackdrop && IsFrostedStyle();
             if (wantMaskFade)
             {
                 if (_viewportMask == null)
@@ -766,7 +779,10 @@ namespace PinnedSecureContainer
                 if (height <= 1f)
                     return;
 
-                float clipBottom = Mathf.Max(0f, height + Plugin.BottomOffset.Value);
+                float topExtension = Plugin.BackdropTopPadding != null
+                    ? Plugin.BackdropTopPadding.Value
+                    : Plugin.DefaultFrostedTopExtension;
+                float clipBottom = Mathf.Max(0f, height + Plugin.BottomOffset.Value + topExtension);
                 _viewportMask.padding = new Vector4(
                     _origMaskPadding.x,
                     _origMaskPadding.y + clipBottom,

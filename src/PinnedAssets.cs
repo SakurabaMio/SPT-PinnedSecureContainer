@@ -20,7 +20,7 @@ namespace PinnedSecureContainer
 
             const int width = 1;
             const int height = 48;
-            const int featherRows = 20;
+            const int featherRows = 14;
 
             _frostedTex = new Texture2D(width, height, TextureFormat.RGBA32, false);
             _frostedTex.name = "PinnedSecureContainer_FrostedTex";
