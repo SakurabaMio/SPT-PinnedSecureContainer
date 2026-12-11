@@ -94,7 +94,7 @@ namespace PinnedSecureContainer
         private float _lastSecuredHeight = -1f;
         private int _initialEvaluateFrames;
 
-        internal void Initialize(ContainersPanel panel)
+        internal void Initialize(ContainersPanel panel, ItemsPanel itemsPanel)
         {
             if (panel == null)
                 return;
@@ -102,7 +102,7 @@ namespace PinnedSecureContainer
             CleanupObjects();
 
             _panel = panel;
-            _itemsPanel = panel.GetComponentInParent<ItemsPanel>();
+            _itemsPanel = itemsPanel;
 
             if (SlotViewsField == null || SlotViewsContainerField == null)
             {
@@ -161,8 +161,8 @@ namespace PinnedSecureContainer
             _origSizeDelta = _securedRect.sizeDelta;
             _savedSlotAnchors = true;
 
-            CreatePlaceholder();
             CreateDockContainer();
+            CreatePlaceholder();
             CreatePinButton();
 
             _scrollRect.onValueChanged.AddListener(OnScrollValueChanged);
@@ -326,9 +326,8 @@ namespace PinnedSecureContainer
             _placeholderRect = _placeholderGo.GetComponent<RectTransform>();
             _placeholderLayout = _placeholderGo.GetComponent<LayoutElement>();
 
-            _placeholderGo.transform.SetParent(_slotViewsContainer, false);
-            int slotIndex = _securedSlotView.transform.GetSiblingIndex();
-            _placeholderGo.transform.SetSiblingIndex(slotIndex + 1);
+            // BeltSlot counts all children of Content, including inactive objects.
+            _placeholderGo.transform.SetParent(_dockContainerRect, false);
 
             _placeholderLayout.minWidth = 0f;
             _placeholderLayout.flexibleWidth = 1f;
@@ -670,13 +669,13 @@ namespace PinnedSecureContainer
                 _placeholderLayout.flexibleHeight = 0f;
 
                 int slotIndex = _securedSlotView.transform.GetSiblingIndex();
-                _placeholderGo.SetActive(true);
-                _placeholderGo.transform.SetSiblingIndex(slotIndex + 1);
-
                 _dockContainerGo.SetActive(true);
                 PositionDockSibling();
 
                 _securedSlotView.transform.SetParent(_slotHolderRect, false);
+                _placeholderRect.SetParent(_slotViewsContainer, false);
+                _placeholderRect.SetSiblingIndex(slotIndex);
+                _placeholderGo.SetActive(true);
                 _isDocked = true;
 
                 LayoutRebuilder.ForceRebuildLayoutImmediate(_contentRect);
@@ -690,27 +689,7 @@ namespace PinnedSecureContainer
             }
             else
             {
-                if (_securedSlotView != null && _slotViewsContainer != null)
-                {
-                    int targetIndex = _placeholderGo != null
-                        ? _placeholderGo.transform.GetSiblingIndex()
-                        : _slotViewsContainer.childCount;
-
-                    _securedSlotView.transform.SetParent(_slotViewsContainer, false);
-                    _securedSlotView.transform.SetSiblingIndex(targetIndex);
-
-                    if (_savedSlotAnchors && _securedRect != null)
-                    {
-                        _securedRect.anchorMin = _origAnchorMin;
-                        _securedRect.anchorMax = _origAnchorMax;
-                        _securedRect.pivot = _origPivot;
-                        if (_slotHolderLayout == null || !_slotHolderLayout.childControlHeight)
-                            _securedRect.sizeDelta = _origSizeDelta;
-                    }
-                }
-
-                if (_placeholderGo != null)
-                    _placeholderGo.SetActive(false);
+                RestoreSecuredSlot();
 
                 if (_dockContainerGo != null)
                     _dockContainerGo.SetActive(false);
@@ -720,6 +699,33 @@ namespace PinnedSecureContainer
 
                 if (_contentRect != null)
                     LayoutRebuilder.ForceRebuildLayoutImmediate(_contentRect);
+            }
+        }
+
+        private void RestoreSecuredSlot()
+        {
+            int targetIndex = -1;
+            if (_placeholderRect != null)
+            {
+                targetIndex = _placeholderRect.GetSiblingIndex();
+                _placeholderGo.SetActive(false);
+                _placeholderRect.SetParent(_dockContainerRect, false);
+            }
+
+            if (_securedSlotView == null || _slotViewsContainer == null)
+                return;
+
+            _securedSlotView.transform.SetParent(_slotViewsContainer, false);
+            if (targetIndex >= 0)
+                _securedSlotView.transform.SetSiblingIndex(targetIndex);
+
+            if (_savedSlotAnchors && _securedRect != null)
+            {
+                _securedRect.anchorMin = _origAnchorMin;
+                _securedRect.anchorMax = _origAnchorMax;
+                _securedRect.pivot = _origPivot;
+                if (_slotHolderLayout == null || !_slotHolderLayout.childControlHeight)
+                    _securedRect.sizeDelta = _origSizeDelta;
             }
         }
 
@@ -822,14 +828,8 @@ namespace PinnedSecureContainer
                 _addedViewportMask = false;
             }
 
-            if (_isDocked && _securedSlotView != null && _slotViewsContainer != null)
-            {
-                int targetIndex = _placeholderGo != null
-                    ? _placeholderGo.transform.GetSiblingIndex()
-                    : _slotViewsContainer.childCount;
-                _securedSlotView.transform.SetParent(_slotViewsContainer, false);
-                _securedSlotView.transform.SetSiblingIndex(targetIndex);
-            }
+            if (_isDocked)
+                RestoreSecuredSlot();
 
             if (_pinButtonGo != null)
             {

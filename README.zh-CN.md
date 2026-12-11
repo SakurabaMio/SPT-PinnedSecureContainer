@@ -1,4 +1,4 @@
-# Pinned Secure Container 1.1.0 (SPT 4.1.6)
+# Pinned Secure Container 1.1.1 (SPT 4.1.6)
 
 [English](README.md) | 简体中文
 
@@ -15,7 +15,7 @@
 ## 安装方法
 
 1. 关闭游戏。
-2. 将 `PinnedSecureContainer.dll` 复制到游戏目录 `BepInEx\plugins\PinnedSecureContainer.dll`（或直接解压 `PinnedSecureContainer-1.1.0.zip` 到游戏根目录）。
+2. 将 `PinnedSecureContainer.dll` 复制到游戏目录 `BepInEx\plugins\PinnedSecureContainer.dll`（或直接解压 `PinnedSecureContainer-1.1.1.zip` 到游戏根目录）。
 3. 启动游戏后按 `F12` 即可在 **Pinned Secure Container** 分类中调整各项参数，或直接点击安全箱右上角图钉按钮快捷开关。
 
 ## 构建方法
@@ -26,7 +26,7 @@
 .\build.ps1
 ```
 
-编译产物位于 `artifacts\bin\PinnedSecureContainer.dll`，运行 `.\package.ps1` 会生成 `artifacts\dist\PinnedSecureContainer-1.1.0.zip`。
+编译产物位于 `artifacts\bin\PinnedSecureContainer.dll`，运行 `.\package.ps1` 会生成 `artifacts\dist\PinnedSecureContainer-1.1.1.zip`。
 
 ## 开源协议
 

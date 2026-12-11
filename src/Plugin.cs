@@ -8,7 +8,7 @@ using BepInEx.Logging;
 using EFT.UI;
 using HarmonyLib;
 
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
 
 namespace PinnedSecureContainer
 {
@@ -18,11 +18,13 @@ namespace PinnedSecureContainer
         Solid
     }
 
-    [BepInPlugin(Id, "Pinned Secure Container", "1.1.0")]
+    [BepInPlugin(Id, "Pinned Secure Container", "1.1.1")]
+    [BepInDependency(BeltSlotId, BepInDependency.DependencyFlags.SoftDependency)]
     [BepInProcess("EscapeFromTarkov.exe")]
     public sealed class Plugin : BaseUnityPlugin
     {
         internal const string Id = "com.mio.spt.pinnedsecurecontainer";
+        internal const string BeltSlotId = "com.trenchfoot.beltslot";
 
         internal const float DefaultFrostedTopExtension = 28.0f;
         internal const float DefaultSolidTopExtension = 21.0f;
@@ -37,6 +39,9 @@ namespace PinnedSecureContainer
         internal static ConfigEntry<float> PinButtonScale;
         internal static ConfigEntry<float> PinButtonOffsetX;
         internal static ConfigEntry<float> PinButtonOffsetY;
+
+        private static readonly FieldInfo PlayerContainersField =
+            AccessTools.Field(typeof(ItemsPanel), "_containers");
 
         private static ManualLogSource _logger;
         private static readonly List<PinnedContainerController> Controllers = new List<PinnedContainerController>(2);
@@ -316,6 +321,12 @@ namespace PinnedSecureContainer
             if (invScreen == null)
                 return;
 
+            // The corpse loot panel also calls ContainersPanel.Show within InventoryScreen.
+            ItemsPanel itemsPanel = panel.GetComponentInParent<ItemsPanel>();
+            if (itemsPanel == null || PlayerContainersField == null ||
+                (PlayerContainersField.GetValue(itemsPanel) as ContainersPanel) != panel)
+                return;
+
             PinnedContainerController controller = panel.GetComponent<PinnedContainerController>();
             if (controller == null)
             {
@@ -323,7 +334,7 @@ namespace PinnedSecureContainer
                 Controllers.Add(controller);
             }
 
-            controller.Initialize(panel);
+            controller.Initialize(panel, itemsPanel);
         }
 
         internal static void DetachFromContainersPanel(ContainersPanel panel)

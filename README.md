@@ -1,4 +1,4 @@
-# Pinned Secure Container 1.1.0 (SPT 4.1.6)
+# Pinned Secure Container 1.1.1 (SPT 4.1.6)
 
 English | [简体中文](README.zh-CN.md)
 
@@ -15,7 +15,7 @@ A client-side BepInEx mod for *Escape from Tushonka* SPT 4.1.6 (EFT build 40743)
 ## Installation
 
 1. Close the game.
-2. Copy `PinnedSecureContainer.dll` to `<GameRoot>\BepInEx\plugins\PinnedSecureContainer.dll` (or extract `PinnedSecureContainer-1.1.0.zip` directly into your game root directory).
+2. Copy `PinnedSecureContainer.dll` to `<GameRoot>\BepInEx\plugins\PinnedSecureContainer.dll` (or extract `PinnedSecureContainer-1.1.1.zip` directly into your game root directory).
 3. Launch the game and press `F12` to configure **Pinned Secure Container**, or click the pushpin icon in the top-right corner of the Secure Container row on the GEAR page.
 
 ## Building
@@ -26,7 +26,7 @@ Run in PowerShell:
 .\build.ps1
 ```
 
-The compiled DLL is output to `artifacts\bin\PinnedSecureContainer.dll`, and `.\package.ps1` produces `artifacts\dist\PinnedSecureContainer-1.1.0.zip`.
+The compiled DLL is output to `artifacts\bin\PinnedSecureContainer.dll`, and `.\package.ps1` produces `artifacts\dist\PinnedSecureContainer-1.1.1.zip`.
 
 ## License
 

@@ -1,5 +1,7 @@
 using System;
 using System.Reflection;
+using BepInEx;
+using BepInEx.Bootstrap;
 using EFT;
 using EFT.InventoryLogic;
 using EFT.UI;
@@ -39,6 +41,44 @@ namespace PinnedSecureContainer
             harmony.Patch(
                 closeMethod,
                 prefix: new HarmonyMethod(typeof(Patches), "OnContainersPanelClose"));
+
+            InstallBeltSlotCompatibility(harmony);
+        }
+
+        private static void InstallBeltSlotCompatibility(Harmony harmony)
+        {
+            PluginInfo beltSlot;
+            if (!Chainloader.PluginInfos.TryGetValue(Plugin.BeltSlotId, out beltSlot) || beltSlot.Instance == null)
+                return;
+
+            try
+            {
+                Type mappingsType = beltSlot.Instance.GetType().Assembly.GetType("BeltSlot.Helpers.UI_Mappings");
+                if (mappingsType == null)
+                    return;
+
+                MethodInfo mapping = AccessTools.DeclaredMethod(mappingsType, "getInventoryContainer_Mappings", Type.EmptyTypes);
+                if (mapping == null || mapping.ReturnType != typeof(Slot))
+                    return;
+
+                harmony.Patch(
+                    mapping,
+                    finalizer: new HarmonyMethod(typeof(Patches), "OnBeltSlotInventoryMappingComplete"));
+            }
+            catch (Exception ex)
+            {
+                Plugin.LogWarning("Could not install BeltSlot compatibility patch: " + ex);
+            }
+        }
+
+        private static Exception OnBeltSlotInventoryMappingComplete(Exception __exception, ref Slot __result)
+        {
+            if (!(__exception is NullReferenceException))
+                return __exception;
+
+            // BeltSlot already treats a null mapping as an inventory without a belt view.
+            __result = null;
+            return null;
         }
 
         private static void OnContainersPanelShow(ContainersPanel __instance)
