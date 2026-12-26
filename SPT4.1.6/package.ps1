@@ -11,7 +11,7 @@ $version = '1.1.1'
 $dllPath = Join-Path $PSScriptRoot 'artifacts\bin\PinnedSecureContainer.dll'
 $stageRoot = Join-Path $PSScriptRoot 'artifacts\package'
 $pluginsDir = Join-Path $stageRoot 'BepInEx\plugins'
-$zipPath = Join-Path $PSScriptRoot ('artifacts\dist\PinnedSecureContainer-' + $version + '.zip')
+$zipPath = Join-Path $PSScriptRoot ('artifacts\dist\PinnedSecureContainer-' + $version + '-SPT4.1.6.zip')
 
 if (Test-Path -LiteralPath $stageRoot) {
     Remove-Item -LiteralPath $stageRoot -Recurse -Force
